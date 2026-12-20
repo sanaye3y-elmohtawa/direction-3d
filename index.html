@@ -898,7 +898,7 @@ function frame(){
     const inTop=top+(h-inH)/2;
     if(inTop+inH<viewTop-vh*0.5||inTop>viewBot+vh*0.5){r.style.visibility='hidden';r.style.opacity='0';continue;}
     r.style.visibility='visible';
-    const vis=clamp((Math.min(inTop+inH,viewBot)-Math.max(inTop,viewTop))/Math.max(1,inH),0,1);
+    const vis=clamp((Math.min(inTop+inH,viewBot)-Math.max(inTop,viewTop))/Math.max(1,Math.min(inH,vh)),0,1);
     const d=((inTop+inH/2)-(viewTop+vh/2))/vh;
     const op=clamp((vis-0.06)/0.34,0,1);
     const z=-(Math.abs(d)*260).toFixed(1);
