@@ -46,10 +46,10 @@
   #prog{position:fixed;left:0;top:0;height:2px;background:var(--orange);z-index:61;width:0}
 
   /* ---------- rooms ---------- */
-  main{position:relative;z-index:2;transform-style:preserve-3d;perspective:1400px;perspective-origin:50% 45%}
-  .room{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:clamp(72px,12vh,140px) clamp(18px,7vw,110px);backface-visibility:hidden;
-    transform-style:preserve-3d;will-change:transform,opacity;transform-origin:50% 50%}
-  .room > .in{width:100%;max-width:1180px;margin:0 auto;transform-style:preserve-3d}
+  main{position:relative;z-index:2}
+  .room{position:relative;min-height:108vh;min-height:108svh;display:flex;align-items:center;padding:clamp(72px,12vh,140px) clamp(18px,7vw,110px);
+    perspective:1500px;perspective-origin:50% 50%;will-change:opacity,filter}
+  .room > .in{width:100%;max-width:1180px;margin:0 auto;transform-style:preserve-3d;will-change:transform;transform-origin:50% 50%}
   .eyebrow{display:flex;align-items:center;gap:14px;font-size:9.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--orange);
     border-bottom:1px solid rgba(201,119,63,.28);padding-bottom:10px;margin:0 0 clamp(20px,3vh,34px)}
   .eyebrow .nm{font-family:var(--serif);font-size:clamp(13px,1.5vw,18px);letter-spacing:.02em;color:var(--ink);text-transform:none}
@@ -160,7 +160,8 @@
   @media(max-width:760px){.c-grid{grid-template-columns:1fr 1fr}}
 
   @media(prefers-reduced-motion:reduce){
-    .room{transform:none!important;opacity:1!important}
+    .room{opacity:1!important;filter:none!important}
+    .room > .in{transform:none!important}
     .ring{animation:none!important}
   }
 </style>
@@ -883,7 +884,7 @@ function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
 function clamp(v,a,b){return v<a?a:v>b?b:v;}
 
 function frame(){
-  curY+=(targetY-curY)*0.14;
+  curY=window.scrollY;
   px+=(tpx-px)*0.06; py+=(tpy-py)*0.06;
   const vh=innerHeight;
   const docH=document.body.scrollHeight-vh;
@@ -892,16 +893,21 @@ function frame(){
   for(const r of rooms){
     const top=r.offsetTop, h=r.offsetHeight;
     const viewTop=curY, viewBot=curY+vh;
-    if(top+h<viewTop-vh*0.5||top>viewBot+vh*0.5){r.style.visibility='hidden';continue;}
+    const inn=r.firstElementChild;
+    const inH=inn?inn.offsetHeight:h;
+    const inTop=top+(h-inH)/2;
+    if(inTop+inH<viewTop-vh*0.5||inTop>viewBot+vh*0.5){r.style.visibility='hidden';r.style.opacity='0';continue;}
     r.style.visibility='visible';
-    const p=clamp((viewBot-top)/(vh+h),0,1);
-    const edge=Math.min(p,1-p);
-    const k=(0.5-p)*2;
-    const z=-Math.abs(k)*420;
-    const rotX=k*11;
-    const op=clamp(edge/0.02,0,1);
-    r.style.transform='translate3d('+(px*-9*(1-edge*2)).toFixed(2)+'px,'+(py*7).toFixed(2)+'px,'+z.toFixed(1)+'px) rotateX('+rotX.toFixed(2)+'deg) rotateY('+(px*2.2).toFixed(2)+'deg)';
+    const vis=clamp((Math.min(inTop+inH,viewBot)-Math.max(inTop,viewTop))/Math.max(1,inH),0,1);
+    const d=((inTop+inH/2)-(viewTop+vh/2))/vh;
+    const op=clamp((vis-0.06)/0.34,0,1);
+    const z=-(Math.abs(d)*260).toFixed(1);
     r.style.opacity=op.toFixed(3);
+    r.style.filter=op<0.995?'blur('+((1-op)*8).toFixed(2)+'px)':'none';
+    if(inn){
+      const extra=d<0?d*150:(d*70);
+      inn.style.transform='translate3d('+(px*-7).toFixed(2)+'px,'+(py*6+extra).toFixed(2)+'px,'+z+'px) rotateX('+(d*8).toFixed(2)+'deg) rotateY('+(px*2).toFixed(2)+'deg)';
+    }
   }
 
   /* top bar label */
