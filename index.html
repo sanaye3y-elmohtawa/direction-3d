@@ -46,8 +46,8 @@
   #prog{position:fixed;left:0;top:0;height:2px;background:var(--orange);z-index:61;width:0}
 
   /* ---------- rooms ---------- */
-  main{position:relative;z-index:2;transform-style:preserve-3d}
-  .room{position:relative;min-height:100svh;display:flex;align-items:center;padding:clamp(72px,12vh,140px) clamp(18px,7vw,110px);
+  main{position:relative;z-index:2;transform-style:preserve-3d;perspective:1400px;perspective-origin:50% 45%}
+  .room{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:clamp(72px,12vh,140px) clamp(18px,7vw,110px);backface-visibility:hidden;
     transform-style:preserve-3d;will-change:transform,opacity;transform-origin:50% 50%}
   .room > .in{width:100%;max-width:1180px;margin:0 auto;transform-style:preserve-3d}
   .eyebrow{display:flex;align-items:center;gap:14px;font-size:9.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--orange);
@@ -56,7 +56,7 @@
   .eyebrow .sp{margin-left:auto;color:var(--muted);letter-spacing:.24em}
 
   /* hero */
-  #hero{min-height:100svh;padding-top:96px}
+  #hero{min-height:100vh;min-height:100svh;padding-top:96px}
   .mark3d{position:relative;z-index:3;transform-style:preserve-3d;perspective:800px;margin:0 0 6px}
   .mark3d .stack{position:relative;transform-style:preserve-3d;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));
     transition:transform .18s ease-out}
@@ -101,7 +101,7 @@
   .w-intro p.last{color:var(--ink)}
 
   /* case */
-  .case{min-height:100svh;padding-top:clamp(70px,10vh,110px);padding-bottom:clamp(70px,10vh,110px)}
+  .case{min-height:100vh;min-height:100svh;padding-top:clamp(70px,10vh,110px);padding-bottom:clamp(70px,10vh,110px)}
   .case .grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(24px,5vw,72px);align-items:start}
   .c-no{font-size:10px;letter-spacing:.24em;color:var(--orange)}
   .c-logo{width:clamp(54px,6vw,76px);height:clamp(54px,6vw,76px);object-fit:cover;border-radius:4px;margin:14px 0 16px;
@@ -147,7 +147,7 @@
   .b-sub{margin:0;font-size:clamp(13px,1.3vw,15px);color:#4a423b}
 
   /* contact */
-  #contact{min-height:100svh}
+  #contact{min-height:100vh;min-height:100svh}
   .c-line{font-family:var(--serif);font-size:clamp(28px,5.2vw,72px);line-height:1.05;letter-spacing:-.02em;margin:0;max-width:16em}
   .c-line .w{display:inline-block;transform-style:preserve-3d}
   .c-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:clamp(28px,6vh,60px) 0 0}
@@ -785,8 +785,8 @@ const cards=heroPics.map((u,i)=>'<i style="left:'+(i*22)+'%;top:'+(i*16)+'%;widt
 const hero=room(
   eyebrow('opening','the site in 3D','01')+
   '<div class="mark3d"><div class="stack" id="mkstack">'+
-    '<span class="lay" style="transform:translateZ(-2px);color:rgba(201,119,63,.25)">'+esc(D.hero.mark)+'</span>'+
-    '<span class="lay" style="transform:translateZ(-4px);color:rgba(201,119,63,.16)">'+esc(D.hero.mark)+'</span>'+
+    '<span class="lay" style="transform:translateZ(-7px);color:rgba(201,119,63,.55)">'+esc(D.hero.mark)+'</span>'+
+    '<span class="lay" style="transform:translateZ(-14px);color:rgba(201,119,63,.30)">'+esc(D.hero.mark)+'</span>'+
     '<span>'+esc(D.hero.mark)+'</span>'+
   '</div></div>'+
   '<p class="hero-name">'+esc(D.hero.name)+'</p>'+
@@ -890,25 +890,26 @@ function frame(){
   progEl.style.width=(clamp(curY/Math.max(1,docH),0,1)*100)+'%';
 
   for(const r of rooms){
-    const b=r.getBoundingClientRect();
-    if(b.bottom<-vh*0.4||b.top>vh*1.4){r.style.visibility='hidden';continue;}
+    const top=r.offsetTop, h=r.offsetHeight;
+    const viewTop=curY, viewBot=curY+vh;
+    if(top+h<viewTop-vh*0.5||top>viewBot+vh*0.5){r.style.visibility='hidden';continue;}
     r.style.visibility='visible';
-    const p=clamp((vh-b.top)/(vh+b.height),0,1);
+    const p=clamp((viewBot-top)/(vh+h),0,1);
     const edge=Math.min(p,1-p);
-    const k=(0.5-p)*2;                       /* -1 entering, +1 leaving */
-    const z=-Math.abs(k)*260;
-    const rotX=k*9;
-    const op=clamp(edge/0.10,0,1);
-    r.style.transform='translate3d('+(px*-10*(1-edge*2)).toFixed(2)+'px,'+(py*8).toFixed(2)+'px,'+z.toFixed(1)+'px) rotateX('+rotX.toFixed(2)+'deg) rotateY('+(px*2.4).toFixed(2)+'deg)';
+    const k=(0.5-p)*2;
+    const z=-Math.abs(k)*420;
+    const rotX=k*11;
+    const op=clamp(edge/0.02,0,1);
+    r.style.transform='translate3d('+(px*-9*(1-edge*2)).toFixed(2)+'px,'+(py*7).toFixed(2)+'px,'+z.toFixed(1)+'px) rotateX('+rotX.toFixed(2)+'deg) rotateY('+(px*2.2).toFixed(2)+'deg)';
     r.style.opacity=op.toFixed(3);
   }
 
   /* top bar label */
   let active=rooms[0], best=1e9;
   for(const r of rooms){
-    const b=r.getBoundingClientRect();
-    const dist=Math.abs((b.top+b.height/2)-vh/2);
-    if(b.bottom>vh*0.25&&b.top<vh*0.75&&dist<best){best=dist;active=r;}
+    const c=r.offsetTop+r.offsetHeight/2-curY;
+    const dist=Math.abs(c-vh/2);
+    if(dist<best){best=dist;active=r;}
   }
   if(active){ if(bname.textContent!==active.dataset.label) bname.textContent=active.dataset.label;
     if(bno.textContent!==active.dataset.no) bno.textContent=active.dataset.no; }
