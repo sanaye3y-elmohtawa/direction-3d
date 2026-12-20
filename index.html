@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mustafa Mahmoud — 3D direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#f7f4ef; --cream2:#f1ece4; --ink:#14110f; --orange:#c9773f; --orange2:#e2683f;
+    --muted:#9c948b; --line:rgba(20,17,15,.14); --sans:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    --ar:'Amiri',Georgia,serif; --serif:Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--cream);-webkit-text-size-adjust:100%}
+  body{margin:0;color:var(--ink);font-family:var(--sans);font-weight:400;overflow-x:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,#fbf9f5 0%,var(--cream) 42%,var(--cream2) 100%)}
+  ::selection{background:var(--orange);color:#fff}
+
+  /* ---------- fixed 3D scenery ---------- */
+  #scenery{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;perspective:900px;perspective-origin:50% 38%}
+  #grid{position:absolute;left:-60%;right:-60%;bottom:-30%;height:120vh;transform-origin:50% 100%;
+    transform:rotateX(76deg) translateZ(-120px);
+    background-image:linear-gradient(to right,rgba(201,119,63,.30) 1px,transparent 1px),
+                     linear-gradient(to bottom,rgba(201,119,63,.30) 1px,transparent 1px);
+    background-size:64px 64px;opacity:.55;mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.35) 45%,transparent 78%)}
+  #halo{position:absolute;left:50%;top:-18vh;width:120vw;height:70vh;transform:translateX(-50%) rotateX(58deg);
+    background:radial-gradient(closest-side,rgba(226,104,63,.20),transparent 70%);filter:blur(6px)}
+  .float{position:absolute;border:1px solid rgba(20,17,15,.10);background:rgba(255,255,255,.55);
+    box-shadow:0 24px 60px rgba(20,17,15,.10);transform-style:preserve-3d;backdrop-filter:blur(2px)}
+  #f1{left:4vw;top:16vh;width:130px;height:170px;transform:rotateY(18deg) rotateX(6deg)}
+  #f2{right:5vw;top:26vh;width:160px;height:110px;transform:rotateY(-22deg) rotateX(8deg)}
+  #f3{left:12vw;bottom:12vh;width:110px;height:140px;transform:rotateY(24deg) rotateX(-6deg)}
+  @media(max-width:820px){#f2,#f3{display:none}#f1{width:80px;height:104px;opacity:.6}}
+
+  /* ---------- top bar ---------- */
+  #bar{position:fixed;top:0;left:0;right:0;height:64px;z-index:60;display:flex;align-items:center;justify-content:space-between;
+    padding:0 clamp(16px,4vw,44px);background:rgba(247,244,239,.82);backdrop-filter:blur(14px) saturate(1.2);
+    border-bottom:1px solid var(--line)}
+  #bar .mk{font-family:var(--ar);font-size:20px;direction:rtl;line-height:1}
+  #bar .r{display:flex;align-items:center;gap:14px;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+  #bar .r b{color:var(--orange);font-weight:600;font-variant-numeric:tabular-nums}
+  #prog{position:fixed;left:0;top:0;height:2px;background:var(--orange);z-index:61;width:0}
+
+  /* ---------- rooms ---------- */
+  main{position:relative;z-index:2;transform-style:preserve-3d}
+  .room{position:relative;min-height:100svh;display:flex;align-items:center;padding:clamp(72px,12vh,140px) clamp(18px,7vw,110px);
+    transform-style:preserve-3d;will-change:transform,opacity;transform-origin:50% 50%}
+  .room > .in{width:100%;max-width:1180px;margin:0 auto;transform-style:preserve-3d}
+  .eyebrow{display:flex;align-items:center;gap:14px;font-size:9.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--orange);
+    border-bottom:1px solid rgba(201,119,63,.28);padding-bottom:10px;margin:0 0 clamp(20px,3vh,34px)}
+  .eyebrow .nm{font-family:var(--serif);font-size:clamp(13px,1.5vw,18px);letter-spacing:.02em;color:var(--ink);text-transform:none}
+  .eyebrow .sp{margin-left:auto;color:var(--muted);letter-spacing:.24em}
+
+  /* hero */
+  #hero{min-height:100svh;padding-top:96px}
+  .mark3d{position:relative;z-index:3;transform-style:preserve-3d;perspective:800px;margin:0 0 6px}
+  .mark3d .stack{position:relative;transform-style:preserve-3d;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));
+    transition:transform .18s ease-out}
+  .mark3d span{display:block;font-family:var(--ar);font-size:clamp(46px,10.6vw,164px);line-height:.94;direction:rtl;
+    color:var(--ink);white-space:nowrap}
+  .mark3d .lay{position:absolute;inset:0;color:rgba(201,119,63,.42);pointer-events:none}
+  .hero-name{font-family:var(--serif);font-size:clamp(20px,2.6vw,34px);margin:clamp(14px,3vh,30px) 0 0}
+  .hero-role{font-size:clamp(10px,1.1vw,12.5px);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:14px 0 0}
+  .hero-sub{font-size:clamp(13px,1.3vw,15.5px);color:#4a423b;margin:10px 0 0;max-width:32em}
+  .cue{margin:clamp(26px,6vh,70px) 0 0;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;align-items:center}
+  .cue i{width:34px;height:1px;background:var(--orange);animation:pulse 1.9s infinite ease-in-out}
+  @keyframes pulse{0%,100%{opacity:.25;transform:scaleX(.6)}50%{opacity:1;transform:scaleX(1)}}
+  .hero-cards{position:absolute;right:0;top:26vh;width:min(26vw,300px);height:40vh;opacity:.9;transform-style:preserve-3d;pointer-events:none}
+  .hero-cards i{position:absolute;display:block;border:1px solid var(--line);background:#fff;overflow:hidden;
+    box-shadow:0 30px 70px rgba(20,17,15,.16)}
+  .hero-cards img{width:100%;height:100%;object-fit:cover;display:block}
+  @media(max-width:900px){.hero-cards{display:none}}
+
+  /* why / intro */
+  .bigline{font-family:var(--serif);font-size:clamp(30px,5.6vw,76px);line-height:1.06;letter-spacing:-.015em;margin:0;max-width:17em}
+  .bigline .w{display:inline-block}
+  .sub{margin:clamp(18px,3vh,30px) 0 0;max-width:34em;font-size:clamp(13.5px,1.35vw,16px);line-height:1.7;color:#4a423b}
+  .why-grid{display:grid;grid-template-columns:1fr;gap:clamp(16px,3vh,34px)}
+  .why-item{transform-style:preserve-3d}
+  .why-item .lab{font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--orange);margin-bottom:12px}
+
+  /* method */
+  .m-q{font-size:clamp(14px,1.5vw,17px);color:#4a423b;margin:0 0 10px}
+  .m-big{font-family:var(--serif);font-size:clamp(34px,6.4vw,96px);line-height:1;letter-spacing:-.03em;margin:0 0 clamp(26px,5vh,54px);max-width:12em}
+  .ladder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,22px) clamp(20px,5vw,70px);max-width:1080px}
+  .step{position:relative;padding:18px 0 18px 50px;border-top:1px solid var(--line);transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .step b{position:absolute;left:0;top:18px;font-size:10px;letter-spacing:.14em;color:var(--orange)}
+  .step span{font-family:var(--serif);font-size:clamp(16px,1.9vw,24px);line-height:1.3}
+  .step:hover{transform:translateZ(40px) translateY(-2px)}
+  .m-out{margin:clamp(30px,6vh,64px) 0 0;max-width:24em}
+  .m-out p{margin:0 0 6px;font-family:var(--serif);font-size:clamp(18px,2.3vw,30px);line-height:1.32;color:var(--muted)}
+  .m-out p.last{color:var(--ink)}
+  @media(max-width:720px){.ladder{grid-template-columns:1fr}}
+
+  /* work intro */
+  .w-intro p{margin:0 0 8px;font-family:var(--serif);font-size:clamp(17px,2.1vw,29px);line-height:1.34;color:var(--muted)}
+  .w-intro p.last{color:var(--ink)}
+
+  /* case */
+  .case{min-height:100svh;padding-top:clamp(70px,10vh,110px);padding-bottom:clamp(70px,10vh,110px)}
+  .case .grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(24px,5vw,72px);align-items:start}
+  .c-no{font-size:10px;letter-spacing:.24em;color:var(--orange)}
+  .c-logo{width:clamp(54px,6vw,76px);height:clamp(54px,6vw,76px);object-fit:cover;border-radius:4px;margin:14px 0 16px;
+    box-shadow:0 16px 34px rgba(20,17,15,.16);transform:translateZ(24px)}
+  .c-name{font-family:var(--serif);font-size:clamp(26px,3.6vw,48px);line-height:1.04;letter-spacing:-.02em;margin:0}
+  .c-thesis{font-size:clamp(13.5px,1.4vw,16.5px);color:#4a423b;margin:12px 0 0;max-width:26em}
+  .c-shot{margin:clamp(16px,2.6vh,26px) 0 0;border:1px solid var(--line);background:#fff;overflow:hidden;
+    box-shadow:0 30px 70px rgba(20,17,15,.16);transform-style:preserve-3d;will-change:transform}
+  .c-shot img{display:block;width:100%;height:auto;max-height:44vh;object-fit:cover}
+  .c-r{transform-style:preserve-3d}
+  .prose p{margin:0 0 10px;font-size:clamp(13px,1.25vw,14.6px);line-height:1.72;color:#3d3630;max-width:34em}
+  .lab{font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--orange);margin:clamp(16px,3vh,26px) 0 8px}
+  .role{font-size:clamp(12.5px,1.2vw,14px);line-height:1.7;color:#3d3630;margin:0;max-width:34em}
+  .stats{display:flex;flex-wrap:wrap;gap:10px}
+  .stat{border:1px solid var(--line);background:rgba(255,255,255,.6);padding:10px 14px;min-width:120px;transform:translateZ(18px)}
+  .stat b{display:block;font-family:var(--serif);font-size:clamp(20px,2.3vw,28px);line-height:1}
+  .stat span{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+  .result{font-size:clamp(12.5px,1.2vw,14px);line-height:1.7;color:#3d3630;margin:12px 0 0;max-width:34em}
+  .lesson{margin:clamp(18px,3vh,28px) 0 0;padding-left:16px;border-left:2px solid var(--orange);
+    font-family:var(--serif);font-size:clamp(15px,1.7vw,21px);line-height:1.42;max-width:24em}
+  .lesson em{display:block;font-family:var(--sans);font-style:normal;font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+  @media(max-width:900px){.case .grid{grid-template-columns:1fr;gap:18px}.c-shot{margin-top:16px}}
+
+  /* caps */
+  .caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,26px)}
+  .cap{position:relative;border:1px solid var(--line);background:rgba(255,255,255,.66);padding:clamp(16px,2vw,26px);
+    transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s;box-shadow:0 10px 26px rgba(20,17,15,.06)}
+  .cap:hover{transform:translateZ(46px);box-shadow:0 30px 60px rgba(20,17,15,.14)}
+  .cap b{font-size:10px;letter-spacing:.14em;color:var(--orange)}
+  .cap h3{font-family:var(--serif);font-size:clamp(19px,2.1vw,27px);margin:8px 0 8px;line-height:1.15}
+  .cap p{margin:0;font-size:clamp(12.5px,1.2vw,13.6px);line-height:1.66;color:#3d3630}
+  @media(max-width:900px){.caps{grid-template-columns:1fr}}
+
+  /* brands cylinder */
+  #brands{overflow:hidden}
+  .stage3d{height:clamp(280px,42vh,420px);margin:clamp(16px,3vh,30px) 0 0;perspective:1100px;perspective-origin:50% 50%}
+  .ring{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+  .ring .tile{position:absolute;left:50%;top:50%;width:clamp(74px,8vw,108px);height:clamp(74px,8vw,108px);
+    margin-left:calc(clamp(74px,8vw,108px) / -2);margin-top:calc(clamp(74px,8vw,108px) / -2);
+    background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:8px;
+    box-shadow:0 14px 30px rgba(20,17,15,.12);backface-visibility:hidden}
+  .ring .tile img{max-width:100%;max-height:100%;object-fit:contain;filter:saturate(.9)}
+  .b-sub{margin:0;font-size:clamp(13px,1.3vw,15px);color:#4a423b}
+
+  /* contact */
+  #contact{min-height:100svh}
+  .c-line{font-family:var(--serif);font-size:clamp(28px,5.2vw,72px);line-height:1.05;letter-spacing:-.02em;margin:0;max-width:16em}
+  .c-line .w{display:inline-block;transform-style:preserve-3d}
+  .c-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:clamp(28px,6vh,60px) 0 0}
+  .c-grid a{color:inherit;text-decoration:none;border-top:1px solid var(--line);padding-top:12px;font-size:clamp(12px,1.2vw,14px);
+    transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+  .c-grid a:hover{transform:translateZ(30px) translateY(-2px)}
+  .c-grid a span{display:block;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--orange);margin-bottom:7px}
+  .end{margin:clamp(34px,7vh,70px) 0 0;font-family:var(--ar);font-size:clamp(26px,4vw,44px);direction:rtl}
+  .end-meta{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin:10px 0 0}
+  @media(max-width:760px){.c-grid{grid-template-columns:1fr 1fr}}
+
+  @media(prefers-reduced-motion:reduce){
+    .room{transform:none!important;opacity:1!important}
+    .ring{animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="scenery"><div id="halo"></div><div id="grid"></div></div>
+<header id="bar"><span class="mk">صنايعي المحتوى</span><span class="r"><span id="bname">opening</span><b id="bno">01</b></span></header>
+<main id="main"></main>
+<script>
+const D = {
+ "hero": {
+  "mark": "صنايعي المحتوى",
+  "name": "Mustafa Mahmoud",
+  "role": "Content Strategist · Content Marketer · Content Lead",
+  "sub": "5+ years across the Egyptian, Gulf and global markets"
+ },
+ "intro": [
+  {
+   "big": "I don't just write what a brand says.",
+   "small": "I figure out why it should be said in the first place."
+  },
+  {
+   "big": "I started in sales.",
+   "small": "Before I learned how to build content, I learned how people make decisions.\nSince then, I've worked across 40+ brands, helping businesses turn ideas into content, campaigns, and communication systems that people actually respond to."
+  }
+ ],
+ "steps": {
+  "title": "What these projects have in common",
+  "pre": [
+   "Different industries.",
+   "Different audiences.",
+   "Different challenges."
+  ],
+  "q": "But every project starts with the same question:",
+  "qbig": "Why should people care?",
+  "list": [
+   "Start with the business.",
+   "Understand the audience.",
+   "Find the tension.",
+   "Build the story.",
+   "Choose the right angle.",
+   "Give the brand a voice.",
+   "Turn the strategy into execution.",
+   "Then measure what happened."
+  ],
+  "post": [
+   "That's the part of content marketing I care about most.",
+   "Not producing more content.",
+   "Producing content with a reason to exist."
+  ]
+ },
+ "workIntro": [
+  "Some projects needed a story.",
+  "Some needed a strategy.",
+  "Some needed a completely new voice.",
+  "And some needed someone to take ownership of the whole content operation.",
+  "These are a few of those stories."
+ ],
+ "cases": [
+  {
+   "no": "01",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/calo-logo-BGFsyAzM.jpg",
+   "logo_alt": "Calo",
+   "name": "Calo",
+   "thesis": "When the footage already has a story, your job is to find it.",
+   "prose": [
+    "Calo is already a familiar name in Saudi Arabia.",
+    "So the challenge wasn't simply to make another food campaign.",
+    "It was to make people care about the people behind the transformation.",
+    "The project followed three people who had lost 100 kg collectively.",
+    "We had around two hours of raw footage.",
+    "The final story had to fit into roughly 30 minutes.",
+    "That meant the real work happened before the edit.",
+    "I built the interview-question framework, studied the participants' stories, identified the emotional turning points, and turned them into scripts designed to hold attention.",
+    "The result was a storytelling system built around real transformation rather than generic fitness claims.",
+    "From “Fuel of Achievement” to “Calo Heroes” and “A Day in the Life with Calo,” the content was designed to make the audience see the person before the product."
+   ],
+   "role": "Reels Scripts · Storytelling · Interview Framework · Emotional Copy · Marketing Angles · Campaign Ideas",
+   "stats": [
+    {
+     "value": "37.5K",
+     "label": "views"
+    },
+    {
+     "value": "298",
+     "label": "likes"
+    },
+    {
+     "value": "28",
+     "label": "comments"
+    }
+   ],
+   "result": "The four reels reached approximately 37.5K views, with 298 likes and 28 comments.",
+   "lesson_label": "The lesson:",
+   "lesson": "Good storytelling doesn't start with the script. It starts with knowing what story is hiding inside the material.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/calo-views-7k-CyBeYp-X.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/calo-views-9k-DjQVyu7W.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/calo-views-14k-BFnYiFzo.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/calo-views-6k-DGT5krJS.jpg"
+   ]
+  },
+  {
+   "no": "02",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/iaspis-logo-EDSiFnMk.jpg",
+   "logo_alt": "Iaspis Liege",
+   "name": "Iaspis Liege",
+   "thesis": "A brand doesn't find its voice after launch. It launches with one.",
+   "prose": [
+    "Iaspis Liege was different.",
+    "There wasn't an established voice waiting for me to continue.",
+    "We were building one.",
+    "From the story behind the name — inspired by jasper, from raw stone to polished gem — to the way the brand introduced its products, every word had to make the brand feel like itself.",
+    "I worked on the brand story, progressive captions, content calendar, photography direction, teaser direction, video shot lists, landing page, Instagram highlights, and the verbal identity that connected everything together.",
+    "I also directed the designers, moderation, and editing to make sure the words and visuals were telling the same story.",
+    "The goal wasn't to make a waffle brand that looked good on Instagram.",
+    "It was to make a brand people could recognize before they even saw the logo."
+   ],
+   "role": "Brand Strategy · Verbal Identity · Content Strategy · Brand Story · Content Calendar · Creative Direction · Photography Direction · Landing Page · Social Content",
+   "stats": [
+    {
+     "value": "515",
+     "label": "followers"
+    },
+    {
+     "value": "78",
+     "label": "posts"
+    }
+   ],
+   "result": "Through a strong content strategy and its execution, within about four months, the shop opened, became well known, and now sells online as well as in store. The Instagram account stands at 515 followers across 78 posts.",
+   "lesson_label": "The lesson:",
+   "lesson": "A brand voice isn't a collection of captions. It's the personality behind every customer interaction.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/ias-g1-k5wmCfJm.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/ias-g4-CisQEdpg.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/ias-g7-D-ogXGFg.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/ias-g10-Dtkx-KTS.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/ias-g13-Cgy-zAWY.jpg"
+   ]
+  },
+  {
+   "no": "03",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/moftaahk-logo-BNWVc1IZ.jpg",
+   "logo_alt": "Moftaahk",
+   "name": "Moftaahk",
+   "thesis": "Sometimes content doesn't need more creativity.",
+   "prose": [
+    "It needs a better connection to the business.",
+    "Moftaahk sold software and Office subscriptions at prices below the official rates.",
+    "My job wasn't to fill a calendar.",
+    "It was to understand what made people buy.",
+    "I built the content strategy around audience segments, competitors, customer personas, the buying journey, and specific product angles.",
+    "Then we turned that thinking into execution:"
+   ],
+   "role": "Content Strategy · Conversion Strategy · Audience Research · Customer Journey · Competitor Analysis · Sales Scripts · Campaign Strategy",
+   "stats": [],
+   "result": "Monthly sales grew from around EGP 70K to EGP 1M+, with growth of more than 400% in the first month.",
+   "lesson_label": "The lesson",
+   "lesson": "When content understands the business, it stops being “content.” It becomes part of the growth engine.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/moft-fb-1-BwUHt32r.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/moft-fb-3-B0R3jhTC.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/moft-fb-2-C5LmtMzP.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/moft-fb-8-AO_A9Tnt.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/moft-fb-7-Dzd5rUXC.jpg"
+   ]
+  },
+  {
+   "no": "04",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/qasr-logo-DvJSrYFd.png",
+   "logo_alt": "Al Qasr Group",
+   "name": "Al Qasr Group",
+   "thesis": "Real estate is rarely short of things to say.",
+   "prose": [
+    "The hard part is making people care.",
+    "With Al Qasr Group, the work moved across multiple real-estate projects and audiences.",
+    "The challenge was bigger than writing captions.",
+    "I worked across Arabic and English content, campaigns, podcast development, production, visual direction, content calendars, scripts, sales communication, and content insights.",
+    "The portfolio of projects included Sports City, Crowne Plaza, Batumi Resort, Capital Tower, Diamond, and Retaj Village.",
+    "Different projects.",
+    "Different audiences.",
+    "Different selling points.",
+    "But one responsibility remained the same:",
+    "Turn the business into a story people can understand.",
+    "The content had to balance information with aspiration, investment logic with emotion, and project features with reasons to care."
+   ],
+   "role": "Content Strategy · Arabic & English Copywriting · Campaigns · Podcast Development · Scripts · Visual Direction · Production · Sales Communication · Content Insights",
+   "stats": [],
+   "result": "We gave six projects, Sports City, Crowne Plaza, Batumi Resort, Capital Tower, Diamond and Retaj Village, one clear story each.",
+   "lesson_label": "The lesson",
+   "lesson": "In a crowded market, the differentiator isn't always what you sell. Sometimes it's how clearly you can make people see its value.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/qasr-1-Bpx9xdDI.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/qasr-2-QMdSjstY.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/qasr-3-NYfvyGyZ.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/qasr-4-DLsvXZwW.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/qasr-5-Cyduc2I7.jpg"
+   ]
+  },
+  {
+   "no": "05",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/elidex-logo-9qHbVP2Y.jpg",
+   "logo_alt": "Elidex",
+   "name": "Elidex",
+   "thesis": "Strategy becomes real when someone has to turn it into Monday morning's content.",
+   "prose": [
+    "ELIDEX is a European surfaces and finishing brand positioned around a new era of design and quality.",
+    "Here, I worked beyond the post.",
+    "I owned the strategic thinking and planning, developed the brand's verbal direction, and translated that thinking into content.",
+    "Then I worked across the execution layer — directing design, editing, and media buying.",
+    "The content had to communicate quality without sounding like every other premium finishing brand.",
+    "That meant building language around ideas such as:"
+   ],
+   "role": "Content Strategy · Content Marketing · Verbal Identity · Planning · Creative Direction · Design Direction · Editing Direction · Media Buying Direction",
+   "stats": [],
+   "result": "We built ELIDEX’s verbal direction and carried it into live posts, design, editing and media buying.",
+   "lesson_label": "The lesson:",
+   "lesson": "Strategy isn't the document you finish before the work begins. It's the thinking that survives all the way into the final piece of content.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/elidex-1-BC2IEVfS.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/elidex-2-ZbsoThjs.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/elidex-3-Bnb7SOmr.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/elidex-4-CWSgwc2z.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/elidex-5-CZpjz1Gc.jpg"
+   ]
+  },
+  {
+   "no": "06",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/scc-logo-Bc6Gdf8P.jpg",
+   "logo_alt": "Super Car Care",
+   "name": "Super Car Care",
+   "thesis": "Premium brands don't need louder content.",
+   "prose": [
+    "They need sharper language.",
+    "Super Car Care needed to communicate protection, comfort, appearance, and premium automotive care without falling into the usual “your car deserves the best” language.",
+    "So the content started with the customer's actual experience.",
+    "A new scratch.",
+    "A car heating up under the summer sun.",
+    "A shine that disappears after every wash.",
+    "A long journey leaving its mark.",
+    "Instead of starting with the product, we started with the problem the customer already felt.",
+    "Then we built the brand's verbal identity around it."
+   ],
+   "role": "Content Strategy · Content Marketing · Verbal Identity · Copywriting · Design Direction · Moderation Direction · Editing Direction · Media Buying",
+   "stats": [],
+   "result": "We turned customer pain points, emotional triggers, seasonal needs and product use cases into live posts for the brand.",
+   "lesson_label": "The lesson",
+   "lesson": "People don't wake up thinking about your product. They wake up thinking about a problem. Good copy simply meets them there.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/scc-1-CNT1Vrmi.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/scc-2-DEMlREcZ.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/scc-3-gtncmeV6.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/scc-4-Cr-it6U7.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/scc-5-BEbIko8H.jpg"
+   ]
+  },
+  {
+   "no": "07",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/jam3-logo-YTWvL7LB.jpg",
+   "logo_alt": "Aljamea Academy × Mr. Mohamed Shehata",
+   "name": "Aljamea Academy × Mr. Mohamed Shehata",
+   "thesis": "One educational business. Two faces. One content challenge.",
+   "prose": [
+    "Aljamea Academy was the platform.",
+    "Mr. Mohamed Shehata was the educator and personal brand behind part of that ecosystem.",
+    "My work covered both sides of the equation:"
+   ],
+   "role": "Content Strategy · Content Planning · Competitor Analysis · Copywriting · Scripts · Shooting Direction · Content Marketing",
+   "stats": [
+    {
+     "value": "3,579,422",
+     "label": "Facebook views (up 154%)"
+    },
+    {
+     "value": "199,827",
+     "label": "interactions (up 152%)"
+    },
+    {
+     "value": "8,192",
+     "label": "net new followers (up 176%)"
+    },
+    {
+     "value": "31.3K",
+     "label": "YouTube views"
+    },
+    {
+     "value": "326.4",
+     "label": "watch hours"
+    },
+    {
+     "value": "1.3K+",
+     "label": "subscribers"
+    },
+    {
+     "value": "5,676",
+     "label": "students"
+    },
+    {
+     "value": "132",
+     "label": "study subjects"
+    }
+   ],
+   "result": "Aljamea Academy, July 2025 to February 2026. These results were achieved within 7 months.",
+   "lesson_label": "The lesson",
+   "lesson": "Educational content doesn't have to feel like a lesson. Sometimes, the best way to teach is to first understand what the student is already thinking.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/jam3-stats-DLoiPYo5.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/jam-fb-3-B6hnFM6D.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/jam-fb-6-CI7M_4G0.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/jam-fb-13-zrE0_Tkn.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/sheh-fb-4-CjQ_fDdn.jpg"
+   ]
+  },
+  {
+   "no": "08",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/gg-logo-CalC0hB_.jpg",
+   "logo_alt": "German Gateway",
+   "name": "German Gateway",
+   "thesis": "Conversion starts long before the CTA.",
+   "prose": [
+    "German Gateway is a German-language and TELC exam center in Egypt.",
+    "The problem wasn't a lack of information.",
+    "Potential students already had questions:",
+    "Which exam should I take?",
+    "What if I fail?",
+    "What about the blocked sections?",
+    "Am I wasting my time and money?",
+    "Can I prepare properly?",
+    "So instead of writing generic educational posts, I built content around those objections.",
+    "The work included conversion copywriting, content production, copy angles, tone of voice, and before/after copy development.",
+    "The resulting content tackled real decision barriers:",
+    "“Not every place is right for your TELC exam.”",
+    "“Don't waste your time, money, and effort.”",
+    "“The part that makes most people fail.”",
+    "“Can you prepare for TELC on your own?”",
+    "The content wasn't trying to sound clever.",
+    "It was trying to remove doubt."
+   ],
+   "role": "Conversion Copywriting · Content Production · Copy Angles · Tone of Voice · Objection Handling",
+   "stats": [],
+   "result": "We built German Gateway’s content around the real doubts students had, so the decision already felt easier before the CTA.",
+   "lesson_label": "The lesson",
+   "lesson": "A strong CTA doesn't rescue weak copy. The decision should already feel easier before the CTA appears.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/gg-1-iid6cWhn.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/gg-2-CHB2curu.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/gg-3-DdBTtSlY.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/gg-4-Br_6KgLl.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/gg-5-UZ6IDN9h.jpg"
+   ]
+  },
+  {
+   "no": "09",
+   "logo": "https://sanaye3y-elmohtawa.github.io/assets/rabia-logo-BV5aHofE.jpg",
+   "logo_alt": "Mr. Rabea Elgamhoudy",
+   "name": "Mr. Rabea Elgamhoudy",
+   "thesis": "At some point, content stops being about writing.",
+   "prose": [
+    "It becomes about building the machine behind the writing.",
+    "Mr. Rabea Elgamhoudy was the project where my role expanded from content creation into content leadership.",
+    "I was responsible for managing and directing the marketing and production process across:"
+   ],
+   "role": "Content Leadership · Marketing Team Direction · Production Direction · YouTube Strategy · Social Media · Scripts · Influencer Partnerships · Campaigns · Educational Content",
+   "stats": [
+    {
+     "value": "9K → 70K",
+     "label": "YouTube subscribers"
+    },
+    {
+     "value": "1.6M",
+     "label": "Facebook views in the first 90 days (up 669%)"
+    },
+    {
+     "value": "700%",
+     "label": "social growth"
+    },
+    {
+     "value": "900%",
+     "label": "platform subscriptions growth"
+    }
+   ],
+   "result": "YouTube grew from around 9K to more than 70K subscribers. On Facebook, the first 90 days reached 1.6M views, up 669%. Social growth was reported at around 700%, and platform subscriptions grew by more than 900%.",
+   "lesson_label": "The lesson",
+   "lesson": "A good copywriter can write the piece. A strong content leader can build the system that keeps producing the pieces.",
+   "links": [],
+   "drift_imgs": [
+    "https://sanaye3y-elmohtawa.github.io/assets/rabie-short-BZdQi9nYpD0-K6X034ku.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/rabie-short-UTzFyI7ogeA-B7u4uRkz.jpg",
+    "https://sanaye3y-elmohtawa.github.io/assets/rabie-short-6fUDoh013BU-CNKs6n05.jpg"
+   ]
+  }
+ ],
+ "capsTitle": "What I bring to the table",
+ "caps": [
+  {
+   "title": "Strategy",
+   "text": "Before creating content, I need to know where the business is going, who it's trying to reach, and what's standing in the way. That's where I build the content strategy."
+  },
+  {
+   "title": "Copywriting",
+   "text": "I turn briefs, ideas, and product features into words people can understand, connect with, and act on — whether it's a brand story, a social post, or a sales message."
+  },
+  {
+   "title": "Storytelling",
+   "text": "Every brand has something worth telling. I find the angle that makes people care, then shape it into a story they want to follow."
+  },
+  {
+   "title": "Verbal Identity",
+   "text": "I define how a brand speaks — its tone, language, and personality — so it sounds like the same brand across every touchpoint."
+  },
+  {
+   "title": "Creative Direction",
+   "text": "I take an idea beyond the words, shaping how it should look, feel, and come to life through visuals and content formats."
+  },
+  {
+   "title": "Content Leadership",
+   "text": "I can take ownership of the bigger picture: bringing people together, setting the direction, managing the workflow, and making sure the work gets done right."
+  }
+ ],
+ "brandsTitle": "40+ brands.",
+ "brandsSub": [
+  "Different markets.",
+  "One way of thinking."
+ ],
+ "brands": [
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/abwaab-logo-BZk3rvXi.jpg",
+   "name": "Abwaab"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/moqawel-logo-cTb0AzL9.png",
+   "name": "Al-Moqawel and Al-Brof"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/almomtaz-logo-BCX77vXa.jpg",
+   "name": "Al-Momtaz"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/talabat-logo-BhyKBohL.jpg",
+   "name": "Talabatcom"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/bariq-logo-gLSuq0wW.png",
+   "name": "Bareeq"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/bunyan-logo-ByGcgDRI.jpg",
+   "name": "Bunyan Academy"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/shopya-logo-FB05DAW9.png",
+   "name": "ETGS / Shopya"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/ondig-logo-BUKOZPkR.jpg",
+   "name": "ON Digital Solutions"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/newtown-logo-BQKHfIWt.jpg",
+   "name": "New Town"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/mpa-logo-BmiP2dbf.jpg",
+   "name": "Moustafa M. Ali and Partner"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/sakkary-logo-C1wkEe6k.png",
+   "name": "Sakkary"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/quranic-logo-wBN6u883.jpg",
+   "name": "Arab Quranic School"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/rockcoating-logo-BbWSvg_L.png",
+   "name": "ROCK Coating"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/tlogaui-logo-GJsTGCw8.jpg",
+   "name": "Tecktofay"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/rabia-logo-BV5aHofE.jpg",
+   "name": "ربيع الجمهودي"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/calo-logo-BGFsyAzM.jpg",
+   "name": "Calo"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/maria-logo-Bg1SG4Zv.jpg",
+   "name": "Maria Honey"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/qatra-logo-CjIxWZGC.jpg",
+   "name": "Qatrat Asal"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/ghaya-logo-CCoERBn7.jpg",
+   "name": "Ghayaa"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/jam3-logo-YTWvL7LB.jpg",
+   "name": "Aljamea Academy"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/shehata-logo-_yx9kznO.jpg",
+   "name": "Mr. Mohamed Shehata"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/khouly-photo-BMBuavrj.jpg",
+   "name": "Ahmed Azzam Elkholy"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/gg-logo-CalC0hB_.jpg",
+   "name": "German Gateway"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/altaey-logo-C3euMeGf.jpg",
+   "name": "Al-Taey"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/osman-logo-B4BvZ1BA.jpg",
+   "name": "Mahmoud Osman"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/linguaviva-logo-C4PAxT7l.jpg",
+   "name": "Linguaviva"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/qasr-logo-DvJSrYFd.png",
+   "name": "Al Qasr Group"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/peakstudio-logo-F4lhRzZe.jpg",
+   "name": "Peak Studio"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/royalsteel-logo-DNCv8s7X.jpg",
+   "name": "Royal Steel"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/elidex-logo-9qHbVP2Y.jpg",
+   "name": "ELIDEX"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/scc-logo-Bc6Gdf8P.jpg",
+   "name": "Super Car Care"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/lonib-logo-DOZLikx0.png",
+   "name": "Lonib"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/smt-logo-BX7CCBoG.jpg",
+   "name": "S-Mart Landscape"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/iaspis-logo-EDSiFnMk.jpg",
+   "name": "Iaspis Liege"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/saeh-logo-C9jKDycZ.png",
+   "name": "Al Saeh Cargo"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/khair-logo-DNcsOylb.jpg",
+   "name": "Khair Baladi"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/taqweem-logo-DfCT0ONc.png",
+   "name": "Al-Taqweem"
+  },
+  {
+   "src": "https://sanaye3y-elmohtawa.github.io/assets/moftaahk-logo-BNWVc1IZ.jpg",
+   "name": "Moftaahk"
+  }
+ ],
+ "photos": [
+  "https://sanaye3y-elmohtawa.github.io/assets/mustafa-photo-RkK3sPMO.jpg",
+  "https://sanaye3y-elmohtawa.github.io/assets/me-chess-D_fOcoEw.jpg",
+  "https://sanaye3y-elmohtawa.github.io/assets/me-bw-chair-Cg1w_dD-.jpg"
+ ],
+ "contact": {
+  "line": "IF YOU HAVE SOMETHING WORTH SAYING, LET'S MAKE SURE PEOPLE REMEMBER IT.",
+  "mark": "صنايعي المحتوى",
+  "role": "Content Strategist · Content Marketer · Content Lead",
+  "email": "mustafa.mahmoud1412@gmail.com",
+  "phone": "01010975046",
+  "wa": "https://wa.me/201010975046",
+  "linkedin": "https://www.linkedin.com/in/sanaye3yelmohtawa/",
+  "facebook": "https://www.facebook.com/Sanaye3yElMohtawa"
+ }
+};
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const words=s=>String(s).split(/(\s+)/).map(w=>/^\s+$/.test(w)?' ':'<span class="w">'+esc(w)+'</span>').join('');
+const main=$('#main');
+
+/* ---------- rooms ---------- */
+const rooms=[];
+function room(html,id,label,no){
+  const s=document.createElement('section');
+  s.className='room'; if(id) s.id=id; s.dataset.label=label; s.dataset.no=no;
+  s.innerHTML='<div class="in">'+html+'</div>';
+  main.appendChild(s); rooms.push(s); return s;
+}
+function eyebrow(act,nm,sp){return '<div class="eyebrow"><span>'+act+'</span><span class="nm">'+nm+'</span><span class="sp">'+sp+'</span></div>';}
+
+/* hero */
+const heroPics=[]; D.cases.forEach(c=>(c.drift_imgs||[]).slice(0,1).forEach(u=>{if(heroPics.length<3)heroPics.push(u);}));
+const cards=heroPics.map((u,i)=>'<i style="left:'+(i*22)+'%;top:'+(i*16)+'%;width:'+(120+i*26)+'px;height:'+(150+i*20)+'px;transform:translateZ('+(80+i*70)+'px) rotateY(-18deg)"><img loading="lazy" src="'+u+'" alt=""></i>').join('');
+const hero=room(
+  eyebrow('opening','the site in 3D','01')+
+  '<div class="mark3d"><div class="stack" id="mkstack">'+
+    '<span class="lay" style="transform:translateZ(-2px);color:rgba(201,119,63,.25)">'+esc(D.hero.mark)+'</span>'+
+    '<span class="lay" style="transform:translateZ(-4px);color:rgba(201,119,63,.16)">'+esc(D.hero.mark)+'</span>'+
+    '<span>'+esc(D.hero.mark)+'</span>'+
+  '</div></div>'+
+  '<p class="hero-name">'+esc(D.hero.name)+'</p>'+
+  '<p class="hero-role">'+esc(D.hero.role)+'</p>'+
+  '<p class="hero-sub">'+esc(D.hero.sub)+'</p>'+
+  '<div class="hero-cards">'+cards+'</div>'+
+  '<div class="cue"><i></i>scroll — the page moves in depth</div>',
+  'hero','opening','01');
+
+/* why */
+room(eyebrow('act i','the why','02')+
+  '<div class="why-grid">'+
+    '<div class="why-item"><div class="lab">01</div><h2 class="bigline">'+words(D.intro[0].big)+'</h2><p class="sub">'+esc(D.intro[0].small)+'</p></div>'+
+    '<div class="why-item"><div class="lab">02</div><h2 class="bigline">'+words(D.intro[1].big)+'</h2><p class="sub">'+esc(D.intro[1].small).replace(/\n/g,'<br>')+'</p></div>'+
+  '</div>','why','the why','02');
+
+/* method */
+room(eyebrow('act ii','the method','03')+
+  '<p class="m-q">'+esc(D.steps.q)+'</p>'+
+  '<h2 class="m-big">'+words(D.steps.qbig)+'</h2>'+
+  '<div class="ladder">'+D.steps.list.map((t,i)=>'<div class="step"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(t)+'</span></div>').join('')+'</div>'+
+  '<div class="m-out">'+D.steps.post.map((t,i)=>'<p class="'+(i===D.steps.post.length-1?'last':'')+'">'+esc(t)+'</p>').join('')+'</div>',
+  'method','the method','03');
+
+/* work intro */
+room(eyebrow('act iii','the work','04')+
+  '<div class="w-intro">'+D.workIntro.map((t,i)=>'<p class="'+(i===D.workIntro.length-1?'last':'')+'">'+esc(t)+'</p>').join('')+'</div>',
+  'work','the work','04');
+
+/* cases */
+D.cases.forEach(c=>{
+  const shot=(c.drift_imgs||[])[0];
+  const stats=(c.stats||[]).length?'<div class="lab">the result</div><div class="stats">'+c.stats.map(st=>'<div class="stat"><b>'+esc(st.value)+'</b><span>'+esc(st.label)+'</span></div>').join('')+'</div>':'';
+  const s=room(
+    '<div class="grid"><div class="c-l">'+
+      '<div class="c-no">'+esc(c.no)+' / 09</div>'+
+      '<img class="c-logo" loading="lazy" src="'+c.logo+'" alt="'+esc(c.logo_alt)+'">'+
+      '<h3 class="c-name">'+esc(c.name)+'</h3>'+
+      '<p class="c-thesis">'+esc(c.thesis)+'</p>'+
+      (shot?'<figure class="c-shot"><img loading="lazy" src="'+shot+'" alt=""></figure>':'')+
+    '</div><div class="c-r">'+
+      '<div class="prose">'+c.prose.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>'+
+      '<div class="lab">my role</div><p class="role">'+esc(c.role)+'</p>'+
+      stats+
+      '<p class="result">'+esc(c.result)+'</p>'+
+      (c.lesson?'<p class="lesson"><em>'+esc(c.lesson_label||'the lesson')+'</em>'+esc(c.lesson)+'</p>':'')+
+    '</div></div>','case-'+c.no,'the work · case '+c.no+' / 09',c.no);
+  s.classList.add('case');
+});
+
+/* caps */
+room(eyebrow('act iv','what I bring','05')+
+  '<h2 class="bigline" style="margin-bottom:clamp(20px,4vh,40px)">'+esc(D.capsTitle)+'</h2>'+
+  '<div class="caps">'+D.caps.map((c,i)=>'<div class="cap"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(c.title)+'</h3><p>'+esc(c.text)+'</p></div>').join('')+'</div>',
+  'caps','capabilities','05');
+
+/* brands cylinder */
+room(eyebrow('act v','the clients','06')+
+  '<h2 class="bigline" style="margin-bottom:14px">'+esc(D.brandsTitle)+'</h2>'+
+  '<p class="b-sub">'+D.brandsSub.map(t=>esc(t)).join(' ')+'</p>'+
+  '<div class="stage3d"><div class="ring" id="ring"></div></div>',
+  'brands','the clients','06');
+
+/* contact */
+room(eyebrow('act vi','curtain call','07')+
+  '<h2 class="c-line">'+words(D.contact.line)+'</h2>'+
+  '<div class="c-grid">'+
+    '<a href="mailto:'+D.contact.email+'"><span>email</span>'+esc(D.contact.email)+'</a>'+
+    '<a href="'+D.contact.wa+'" target="_blank" rel="noopener"><span>whatsapp</span>'+esc(D.contact.phone)+'</a>'+
+    '<a href="'+D.contact.linkedin+'" target="_blank" rel="noopener"><span>linkedin</span>sanaye3yelmohtawa</a>'+
+    '<a href="'+D.contact.facebook+'" target="_blank" rel="noopener"><span>facebook</span>Sanaye3yElMohtawa</a>'+
+  '</div>'+
+  '<div class="end">'+esc(D.contact.mark)+'</div><p class="end-meta">'+esc(D.contact.role)+'</p>',
+  'contact','contact','07');
+
+/* ---------- brands ring ---------- */
+(function(){
+  const ring=$('#ring'), n=D.brands.length, R=Math.min(260, Math.max(150, innerWidth*0.22));
+  ring.innerHTML=D.brands.map((b,i)=>{
+    const a=(360/n)*i;
+    return '<div class="tile" style="transform:rotateY('+a+'deg) translateZ('+R+'px)"><img loading="lazy" src="'+b.src+'" alt="'+esc(b.name)+'" title="'+esc(b.name)+'"></div>';
+  }).join('');
+})();
+
+/* ---------- scroll camera ---------- */
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const progEl=$('#prog'), bname=$('#bname'), bno=$('#bno'), ringEl=$('#ring'), mk=$('#mkstack');
+let targetY=scrollY, curY=scrollY, tick=0;
+addEventListener('scroll',()=>{targetY=scrollY;},{passive:true});
+let px=0,py=0,tpx=0,tpy=0;
+addEventListener('pointermove',e=>{tpx=(e.clientX/innerWidth-.5);tpy=(e.clientY/innerHeight-.5);},{passive:true});
+
+function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+
+function frame(){
+  curY+=(targetY-curY)*0.14;
+  px+=(tpx-px)*0.06; py+=(tpy-py)*0.06;
+  const vh=innerHeight;
+  const docH=document.body.scrollHeight-vh;
+  progEl.style.width=(clamp(curY/Math.max(1,docH),0,1)*100)+'%';
+
+  for(const r of rooms){
+    const b=r.getBoundingClientRect();
+    if(b.bottom<-vh*0.4||b.top>vh*1.4){r.style.visibility='hidden';continue;}
+    r.style.visibility='visible';
+    const p=clamp((vh-b.top)/(vh+b.height),0,1);
+    const edge=Math.min(p,1-p);
+    const k=(0.5-p)*2;                       /* -1 entering, +1 leaving */
+    const z=-Math.abs(k)*260;
+    const rotX=k*9;
+    const op=clamp(edge/0.10,0,1);
+    r.style.transform='translate3d('+(px*-10*(1-edge*2)).toFixed(2)+'px,'+(py*8).toFixed(2)+'px,'+z.toFixed(1)+'px) rotateX('+rotX.toFixed(2)+'deg) rotateY('+(px*2.4).toFixed(2)+'deg)';
+    r.style.opacity=op.toFixed(3);
+  }
+
+  /* top bar label */
+  let active=rooms[0], best=1e9;
+  for(const r of rooms){
+    const b=r.getBoundingClientRect();
+    const dist=Math.abs((b.top+b.height/2)-vh/2);
+    if(b.bottom>vh*0.25&&b.top<vh*0.75&&dist<best){best=dist;active=r;}
+  }
+  if(active){ if(bname.textContent!==active.dataset.label) bname.textContent=active.dataset.label;
+    if(bno.textContent!==active.dataset.no) bno.textContent=active.dataset.no; }
+
+  /* hero mark tilt */
+  if(mk&&mk.getBoundingClientRect().bottom>0){
+    mk.style.setProperty('--ry',(px*10).toFixed(2)+'deg');
+    mk.style.setProperty('--rx',(-py*7).toFixed(2)+'deg');
+  }
+
+  /* brand ring spin */
+  if(ringEl){
+    const b=ringEl.getBoundingClientRect();
+    if(b.bottom>-200&&b.top<vh+200){
+      const p=(vh-b.top)/(vh+b.height);
+      ringEl.style.transform='rotateX(-8deg) rotateY('+(p*260+curY*0.06).toFixed(2)+'deg)';
+    }
+  }
+
+  /* case images tilt with scroll */
+  document.querySelectorAll('.c-shot').forEach(f=>{
+    const b=f.getBoundingClientRect();
+    if(b.bottom<-100||b.top>vh+100) return;
+    const p=clamp((vh-b.top)/(vh+b.height),0,1);
+    f.style.transform='rotateY('+((0.5-p)*16).toFixed(2)+'deg) rotateX('+((0.5-p)*-8).toFixed(2)+'deg) translateZ('+((0.5-Math.abs(p-0.5))*40).toFixed(1)+'px)';
+  });
+
+  /* scenery drift */
+  const g=document.getElementById('grid');
+  if(g) g.style.backgroundPosition='0px '+(-curY*0.18).toFixed(1)+'px';
+  const halo=document.getElementById('halo');
+  if(halo) halo.style.transform='translateX(-50%) rotateX(58deg) translateY('+(curY*0.05).toFixed(1)+'px)';
+
+  requestAnimationFrame(frame);
+}
+if(!reduce){requestAnimationFrame(frame);}
+else{rooms.forEach(r=>{r.style.opacity='1';r.style.visibility='visible';});}
+
+/* keep scroll length stable on resize */
+addEventListener('resize',()=>{},{passive:true});
+</script>
+</body>
+</html>
